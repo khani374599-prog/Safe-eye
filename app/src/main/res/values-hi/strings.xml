@@ -1,0 +1,86 @@
+<resources>
+    <string name="app_name">Kids Eye Safety</string>
+    <string name="app_full_title">Kids Eye Safety Alert</string>
+    <string name="tagline">बच्चों की आँखों की सुरक्षा, स्क्रीन टाइम रिपोर्ट और पैरेंटल कंट्रोल</string>
+
+    <!-- Navigation -->
+    <string name="nav_shield">आई शील्ड</string>
+    <string name="nav_reports">रिपोर्ट</string>
+    <string name="nav_controls">ऐप लॉक</string>
+    <string name="nav_settings">सेटिंग्स</string>
+
+    <!-- Mode & Lock -->
+    <string name="parent_mode">पैरेंट मोड</string>
+    <string name="child_mode">चाइल्ड शील्ड चालू</string>
+    <string name="unlock_parent_mode">पैरेंट कंट्रोल अनलॉक करें</string>
+    <string name="lock_child_mode">बच्चों के लिए लॉक करें</string>
+    <string name="enter_parent_pin">4 अंकों का पैरेंट पिन दर्ज करें</string>
+    <string name="set_parent_pin">4 अंकों का पैरेंट पिन सेट करें</string>
+    <string name="confirm_parent_pin">पिन की पुष्टि करें</string>
+    <string name="pin_mismatch">पिन मेल नहीं खाता। फिर से प्रयास करें।</string>
+    <string name="pin_incorrect">गलत पिन। कृपया फिर से प्रयास करें।</string>
+    <string name="forgot_pin">पिन भूल गए?</string>
+    <string name="recover_pin_title">पैरेंट पिन रीसेट करें</string>
+    <string name="security_question_label">सुरक्षा प्रश्न</string>
+    <string name="security_answer_hint">अपना उत्तर दर्ज करें</string>
+    <string name="verify_answer">सत्यापित करें और पिन बदलें</string>
+
+    <!-- Eye Distance Monitor -->
+    <string name="start_eye_shield">आई शील्ड शुरू करें</string>
+    <string name="stop_eye_shield">आई शील्ड बंद करें</string>
+    <string name="shield_active_status">आई शील्ड सक्रिय है</string>
+    <string name="shield_paused_status">आई शील्ड रुका हुआ है</string>
+    <string name="safe_distance_label">सुरक्षित दूरी</string>
+    <string name="caution_distance_label">थोड़ा करीब है</string>
+    <string name="too_close_label">बहुत करीब! फ़ोन दूर रखें</string>
+    <string name="no_face_label">चेहरा फ्रंट कैमरे के सामने रखें</string>
+    <string name="too_close_child_title">फ़ोन आँखों से दूर रखें</string>
+    <string name="too_close_child_subtitle">आँखों की सुरक्षा के लिए फ़ोन को कम से कम %1$d सेमी दूर रखें।</string>
+    <string name="show_camera_preview">कैमरा प्रीव्यू दिखाएं</string>
+    <string name="min_safe_distance">न्यूनतम सुरक्षित दूरी</string>
+
+    <!-- 20-20-20 Rule -->
+    <string name="eye_break_title">20-20-20 आई ब्रेक</string>
+    <string name="eye_break_subtitle">आँखों को आराम देने के लिए 20 सेकंड तक 20 फीट दूर देखें।</string>
+    <string name="take_break_now">20 सेकंड का ब्रेक लें</string>
+    <string name="break_complete">शाबाश! आँखों को आराम मिला।</string>
+
+    <!-- Parental Dashboard & Screen Time -->
+    <string name="dashboard_title">पैरेंटल डैशबोर्ड</string>
+    <string name="eye_safety_score">आई सेफ्टी स्कोर</string>
+    <string name="todays_screen_time">आज का स्क्रीन टाइम</string>
+    <string name="todays_alerts">आज के अलर्ट</string>
+    <string name="avg_distance">औसत दूरी</string>
+    <string name="weekly_trend_title">7 दिन का स्क्रीन टाइम और अलर्ट</string>
+    <string name="app_usage_title">ऐप के अनुसार स्क्रीन टाइम</string>
+    <string name="recent_alerts_title">हाल के क्लोज़-डिस्टेंस अलर्ट</string>
+    <string name="no_alerts_yet">अभी तक कोई अलर्ट नहीं। बहुत अच्छी आदत!</string>
+
+    <!-- App Blocker & Limits -->
+    <string name="daily_limit_title">दैनिक स्क्रीन टाइम सीमा</string>
+    <string name="bedtime_title">बेडटाइम लॉक</string>
+    <string name="app_blocker_title">बच्चों के लिए ऐप ब्लॉकर</string>
+    <string name="search_apps_hint">इंस्टॉल किए गए ऐप खोजें...</string>
+    <string name="blocked_app_title">पैरेंट द्वारा ब्लॉक किया गया ऐप</string>
+    <string name="daily_limit_reached_title">दैनिक स्क्रीन समय समाप्त</string>
+    <string name="bedtime_lock_title">बेडटाइम आराम समय</string>
+    <string name="return_home">सुरक्षित होम पर लौटें</string>
+    <string name="parent_unlock_15m">पैरेंट अनलॉक (15 मिनट)</string>
+
+    <!-- Permissions & Play Store Privacy -->
+    <string name="camera_disclosure_title">ऑन-डिवाइस कैमरा एक्सेस</string>
+    <string name="camera_disclosure_body">यह ऐप केवल आपके डिवाइस पर चेहरे और स्क्रीन की दूरी मापने के लिए फ्रंट कैमरे का उपयोग करता है। कोई भी फोटो या वीडियो सेव या अपलोड नहीं किया जाता है।</string>
+    <string name="usage_disclosure_title">स्क्रीन टाइम और ऐप लॉक एक्सेस</string>
+    <string name="usage_disclosure_body">यूज़ेज एक्सेस माता-पिता को दैनिक ऐप स्क्रीन टाइम देखने और चुने हुए ऐप्स को ब्लॉक करने की सुविधा देता है। सभी डेटा केवल डिवाइस पर सुरक्षित रहता है।</string>
+    <string name="device_admin_description">आँखों की सुरक्षा के लिए निर्धारित दूरी से कम होने पर सायरन बजने के बाद मोबाइल स्क्रीन को अपने आप लॉक/बंद करने की अनुमति देता है।</string>
+    <string name="device_admin_disclosure_title">ऑटो-क्लोज़ स्क्रीन अनुमति</string>
+    <string name="device_admin_disclosure_body">स्क्रीन लॉक अनुमति से यदि बच्चा किसी भी ऐप में फ़ोन को आँखों के बहुत करीब रखता है, तो सायरन बजाने के बाद फ़ोन अपने आप लॉक और बंद हो जाएगा। कोई भी डेटा डिलीट नहीं किया जाता है।</string>
+    <string name="auto_lock_title">बहुत करीब होने पर फ़ोन बंद करें</string>
+    <string name="auto_lock_subtitle">%1$d सेमी से कम दूरी पर सायरन बजने के बाद स्क्रीन लॉक होगी</string>
+    <string name="too_close_locked_title">आँखों की सुरक्षा के लिए फ़ोन बंद किया गया</string>
+    <string name="siren_mode_label">तेज़ सायरन अलर्ट</string>
+    <string name="privacy_policy_title">गोपनीयता और प्ले स्टोर सुरक्षा सूचना</string>
+    <string name="grant_permission">अनुमति दें</string>
+    <string name="continue_label">आगे बढ़ें</string>
+    <string name="cancel_label">रद्द करें</string>
+</resources>

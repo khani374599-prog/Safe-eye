@@ -1,0 +1,86 @@
+<resources>
+    <string name="app_name">Kids Eye Safety</string>
+    <string name="app_full_title">Kids Eye Safety Alert</string>
+    <string name="tagline">Smart eye distance guard, screen time reports &amp; parental controls</string>
+
+    <!-- Navigation -->
+    <string name="nav_shield">Eye Shield</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_controls">App Lock</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Mode & Lock -->
+    <string name="parent_mode">Parent Mode</string>
+    <string name="child_mode">Child Shield Active</string>
+    <string name="unlock_parent_mode">Unlock Parent Controls</string>
+    <string name="lock_child_mode">Lock for Child</string>
+    <string name="enter_parent_pin">Enter 4-Digit Parent PIN</string>
+    <string name="set_parent_pin">Create 4-Digit Parent PIN</string>
+    <string name="confirm_parent_pin">Confirm Parent PIN</string>
+    <string name="pin_mismatch">PINs do not match. Try again.</string>
+    <string name="pin_incorrect">Incorrect PIN. Please try again.</string>
+    <string name="forgot_pin">Forgot PIN?</string>
+    <string name="recover_pin_title">Recover Parent PIN</string>
+    <string name="security_question_label">Security Question</string>
+    <string name="security_answer_hint">Enter your security answer</string>
+    <string name="verify_answer">Verify &amp; Reset PIN</string>
+
+    <!-- Eye Distance Monitor -->
+    <string name="start_eye_shield">Start Eye Shield</string>
+    <string name="stop_eye_shield">Stop Eye Shield</string>
+    <string name="shield_active_status">Eye Shield Active</string>
+    <string name="shield_paused_status">Eye Shield Paused</string>
+    <string name="safe_distance_label">Safe Distance</string>
+    <string name="caution_distance_label">Getting Close</string>
+    <string name="too_close_label">Too Close! Move Back</string>
+    <string name="no_face_label">Align Face with Front Camera</string>
+    <string name="too_close_child_title">Hold Phone Further Away</string>
+    <string name="too_close_child_subtitle">Keep the screen at least %1$d cm from your eyes to stay safe.</string>
+    <string name="show_camera_preview">Show Camera Preview</string>
+    <string name="min_safe_distance">Minimum Safe Distance</string>
+
+    <!-- 20-20-20 Rule -->
+    <string name="eye_break_title">20-20-20 Eye Break</string>
+    <string name="eye_break_subtitle">Look at something 20 feet away for 20 seconds to relax your eyes.</string>
+    <string name="take_break_now">Take 20s Break</string>
+    <string name="break_complete">Great job! Eyes refreshed.</string>
+
+    <!-- Parental Dashboard & Screen Time -->
+    <string name="dashboard_title">Parental Dashboard</string>
+    <string name="eye_safety_score">Eye Safety Score</string>
+    <string name="todays_screen_time">Screen Time Today</string>
+    <string name="todays_alerts">Close Alerts Today</string>
+    <string name="avg_distance">Avg Viewing Distance</string>
+    <string name="weekly_trend_title">7-Day Screen Time &amp; Alerts</string>
+    <string name="app_usage_title">App Screen Time Breakdown</string>
+    <string name="recent_alerts_title">Recent Close-Distance Alerts</string>
+    <string name="no_alerts_yet">No close-distance alerts recorded yet. Great eye habits!</string>
+
+    <!-- App Blocker & Limits -->
+    <string name="daily_limit_title">Daily Screen Time Limit</string>
+    <string name="bedtime_title">Bedtime Quiet Hours</string>
+    <string name="app_blocker_title">App Blocker for Kids</string>
+    <string name="search_apps_hint">Search installed apps...</string>
+    <string name="blocked_app_title">App Locked by Parent</string>
+    <string name="daily_limit_reached_title">Daily Screen Time Reached</string>
+    <string name="bedtime_lock_title">Bedtime Rest Active</string>
+    <string name="return_home">Return to Safe Home</string>
+    <string name="parent_unlock_15m">Parent Unlock (15 min)</string>
+
+    <!-- Permissions & Play Store Privacy -->
+    <string name="camera_disclosure_title">On-Device Camera Access</string>
+    <string name="camera_disclosure_body">Kids Eye Safety uses the front camera solely to estimate eye-to-screen distance in real time on your device. No photos or videos are ever recorded, stored, or uploaded.</string>
+    <string name="usage_disclosure_title">Screen Time &amp; App Lock Access</string>
+    <string name="usage_disclosure_body">Usage Access lets parents view accurate daily app screen time statistics and block restricted apps. All usage data remains strictly on this device.</string>
+    <string name="device_admin_description">Allows Kids Eye Safety to automatically lock and turn off the screen after the eye-distance siren sounds if the phone stays too close to the child\'s eyes.</string>
+    <string name="device_admin_disclosure_title">Auto-Close Screen Permission</string>
+    <string name="device_admin_disclosure_body">Screen Lock access allows Kids Eye Safety to automatically close and lock the mobile screen after sounding the siren if the phone stays closer than the safe limit across any app. No data is wiped or modified.</string>
+    <string name="auto_lock_title">Auto-Close Phone If Too Close</string>
+    <string name="auto_lock_subtitle">Sounds loud siren &amp; locks screen if phone stays under %1$d cm</string>
+    <string name="too_close_locked_title">Phone Closed for Eye Safety</string>
+    <string name="siren_mode_label">Urgent Siren Alert</string>
+    <string name="privacy_policy_title">Privacy &amp; Play Store Safety Notice</string>
+    <string name="grant_permission">Grant Access</string>
+    <string name="continue_label">Continue</string>
+    <string name="cancel_label">Cancel</string>
+</resources>

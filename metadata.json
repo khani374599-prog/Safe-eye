@@ -1,0 +1,6 @@
+{
+  "name": "Kids Eye Safety",
+  "description": "Protects children's eyes by monitoring viewing distance in real time with alerts, screen time stats, daily limits, parental PIN lock, and app blocking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
