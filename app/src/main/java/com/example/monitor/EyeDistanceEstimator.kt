@@ -52,11 +52,7 @@ class EyeDistanceEstimator(
         lastAnalyzedTimestamp = now
 
         val rotation = imageProxy.imageInfo.rotationDegrees
-        val uprightWidth = if (rotation == 90 || rotation == 270) {
-            imageProxy.height.toFloat()
-        } else {
-            imageProxy.width.toFloat()
-        }
+        val sensorLongSidePx = maxOf(imageProxy.width, imageProxy.height).toFloat()
 
         val inputImage = InputImage.fromMediaImage(mediaImage, rotation)
         detector.process(inputImage)
@@ -79,12 +75,12 @@ class EyeDistanceEstimator(
                     largestFace.boundingBox.width() * 0.43f
                 }
 
-                if (ipdPx > 6f && uprightWidth > 0f) {
-                    val focalLengthPx = uprightWidth * focalRatio
+                if (ipdPx > 6f && sensorLongSidePx > 0f) {
+                    val focalLengthPx = sensorLongSidePx * focalRatio
                     val childIpdMm = childIpdMmProvider().coerceIn(48f, 66f)
                     val rawCm = ((childIpdMm * focalLengthPx) / (ipdPx * 10f)).coerceIn(10f, 110f)
                     val smoothed = smoothedDistanceCm?.let { prev ->
-                        prev * 0.70f + rawCm * 0.30f
+                        prev * 0.65f + rawCm * 0.35f
                     } ?: rawCm
                     smoothedDistanceCm = smoothed
                     onResult(
@@ -123,8 +119,9 @@ class EyeDistanceEstimator(
                 if (facing == CameraCharacteristics.LENS_FACING_FRONT) {
                     val focalLengths = chars.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
                     val sensorSize = chars.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
-                    if (focalLengths != null && focalLengths.isNotEmpty() && sensorSize != null && sensorSize.width > 0f) {
-                        val ratio = focalLengths[0] / sensorSize.width
+                    val maxSensorMm = sensorSize?.let { maxOf(it.width, it.height) } ?: 0f
+                    if (focalLengths != null && focalLengths.isNotEmpty() && maxSensorMm > 0f) {
+                        val ratio = focalLengths[0] / maxSensorMm
                         return@runCatching ratio.coerceIn(0.60f, 1.35f)
                     }
                 }

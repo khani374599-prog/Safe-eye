@@ -76,8 +76,14 @@
     <string name="device_admin_disclosure_title">Auto-Close Screen Permission</string>
     <string name="device_admin_disclosure_body">Screen Lock access allows Kids Eye Safety to automatically close and lock the mobile screen after sounding the siren if the phone stays closer than the safe limit across any app. No data is wiped or modified.</string>
     <string name="auto_lock_title">Auto-Close Phone If Too Close</string>
-    <string name="auto_lock_subtitle">Sounds loud siren &amp; locks screen if phone stays under %1$d cm</string>
+    <string name="auto_lock_subtitle">Locks &amp; closes screen if phone stays under %1$d cm</string>
+    <string name="silent_close_mode_title">Silent Screen-Off (No Siren)</string>
+    <string name="silent_close_mode_subtitle">Instead of siren, turns off mobile immediately and requires Mobile Lock / Parent PIN</string>
+    <string name="require_parent_pin_unlock">Require Parent PIN to Reopen</string>
+    <string name="active_all_apps_badge">Active across all apps</string>
     <string name="too_close_locked_title">Phone Closed for Eye Safety</string>
+    <string name="too_close_parental_unlock_only">Enter Parent PIN or unlock via Mobile Lock to continue safely.</string>
+    <string name="unlock_with_parent_pin">Unlock with Parent PIN</string>
     <string name="siren_mode_label">Urgent Siren Alert</string>
     <string name="privacy_policy_title">Privacy &amp; Play Store Safety Notice</string>
     <string name="grant_permission">Grant Access</string>

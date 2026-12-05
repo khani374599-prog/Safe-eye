@@ -45,26 +45,35 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import com.example.service.EyeSafetyMonitorService
 import com.example.ui.components.PinVerificationDialog
 import com.example.ui.theme.KidsEyeSafetyTheme
 import kotlinx.coroutines.launch
 
 class BlockedAppActivity : ComponentActivity() {
 
+    private var reasonState by mutableStateOf(REASON_BLOCKED_APP)
+    private var appNameState by mutableStateOf("This app")
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val reason = intent.getStringExtra(EXTRA_REASON) ?: REASON_BLOCKED_APP
-        val blockedAppName = intent.getStringExtra(EXTRA_APP_NAME) ?: "This app"
+        reasonState = intent.getStringExtra(EXTRA_REASON) ?: REASON_BLOCKED_APP
+        appNameState = intent.getStringExtra(EXTRA_APP_NAME) ?: "This app"
         val app = application as EyeSafetyApplication
 
         setContent {
             KidsEyeSafetyTheme {
                 var showPinDialog by remember { mutableStateOf(false) }
+                val reason = reasonState
+                val blockedAppName = appNameState
+                val isParentalOnlyLock = reason == REASON_TOO_CLOSE_PARENTAL_LOCK
 
                 BackHandler {
-                    goToDeviceHome()
+                    if (!isParentalOnlyLock) {
+                        goToDeviceHome()
+                    }
                 }
 
                 Box(
@@ -105,12 +114,13 @@ class BlockedAppActivity : ComponentActivity() {
                             val titleText = when (reason) {
                                 REASON_DAILY_LIMIT -> stringResource(R.string.daily_limit_reached_title)
                                 REASON_BEDTIME -> stringResource(R.string.bedtime_lock_title)
-                                REASON_TOO_CLOSE -> stringResource(R.string.too_close_locked_title)
+                                REASON_TOO_CLOSE, REASON_TOO_CLOSE_PARENTAL_LOCK -> stringResource(R.string.too_close_locked_title)
                                 else -> stringResource(R.string.blocked_app_title)
                             }
                             val subtitleText = when (reason) {
                                 REASON_DAILY_LIMIT -> "Today's screen time limit has been reached. Let's give your eyes a break!"
                                 REASON_BEDTIME -> "It's bedtime quiet hours. Screen access is paused until morning."
+                                REASON_TOO_CLOSE_PARENTAL_LOCK -> stringResource(R.string.too_close_parental_unlock_only)
                                 REASON_TOO_CLOSE -> "The phone was held too close to your eyes. Hold it at a safe distance to continue."
                                 else -> "$blockedAppName is locked by Parent Controls to protect healthy screen habits."
                             }
@@ -127,24 +137,36 @@ class BlockedAppActivity : ComponentActivity() {
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(22.dp))
-                            Button(
-                                onClick = { goToDeviceHome() },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp)
-                                    .testTag("lock_return_home_button")
-                            ) {
-                                Text(stringResource(R.string.return_home))
-                            }
-                            Spacer(modifier = Modifier.height(10.dp))
-                            OutlinedButton(
-                                onClick = { showPinDialog = true },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .testTag("lock_parent_unlock_button")
-                            ) {
-                                Text(stringResource(R.string.parent_unlock_15m))
+                            if (isParentalOnlyLock) {
+                                Button(
+                                    onClick = { showPinDialog = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(52.dp)
+                                        .testTag("lock_parent_unlock_button")
+                                ) {
+                                    Text(stringResource(R.string.unlock_with_parent_pin))
+                                }
+                            } else {
+                                Button(
+                                    onClick = { goToDeviceHome() },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(52.dp)
+                                        .testTag("lock_return_home_button")
+                                ) {
+                                    Text(stringResource(R.string.return_home))
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                OutlinedButton(
+                                    onClick = { showPinDialog = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("lock_parent_unlock_button")
+                                ) {
+                                    Text(stringResource(R.string.parent_unlock_15m))
+                                }
                             }
                         }
                     }
@@ -163,7 +185,12 @@ class BlockedAppActivity : ComponentActivity() {
                         onDismiss = { showPinDialog = false },
                         onSuccess = {
                             lifecycleScope.launch {
-                                app.repository.preferences.grantTemporaryUnlock(15)
+                                if (isParentalOnlyLock) {
+                                    app.repository.preferences.setPendingParentalUnlock(false)
+                                    EyeSafetyMonitorService.notifyParentalUnlocked(this@BlockedAppActivity)
+                                } else {
+                                    app.repository.preferences.grantTemporaryUnlock(15)
+                                }
                                 showPinDialog = false
                                 finish()
                             }
@@ -172,6 +199,13 @@ class BlockedAppActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        reasonState = intent.getStringExtra(EXTRA_REASON) ?: REASON_BLOCKED_APP
+        appNameState = intent.getStringExtra(EXTRA_APP_NAME) ?: "This app"
     }
 
     private fun goToDeviceHome() {
@@ -190,5 +224,6 @@ class BlockedAppActivity : ComponentActivity() {
         const val REASON_DAILY_LIMIT = "DAILY_LIMIT"
         const val REASON_BEDTIME = "BEDTIME"
         const val REASON_TOO_CLOSE = "TOO_CLOSE"
+        const val REASON_TOO_CLOSE_PARENTAL_LOCK = "TOO_CLOSE_PARENTAL_LOCK"
     }
 }

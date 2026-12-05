@@ -67,6 +67,7 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
     private var lastSampleSavedMillis = 0L
     private var lastBlockLaunchMillis = 0L
     private var lastAutoLockTriggeredMillis = 0L
+    private var parentUnlockCooldownUntilMillis = 0L
     private var isScreenInteractive = true
 
     private val screenStateReceiver = object : BroadcastReceiver() {
@@ -95,6 +96,17 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
                 }
                 Intent.ACTION_USER_PRESENT -> {
                     isScreenInteractive = true
+                    val app = application as EyeSafetyApplication
+                    if (app.latestPreferences.isPendingParentalUnlock &&
+                        System.currentTimeMillis() >= parentUnlockCooldownUntilMillis
+                    ) {
+                        val fgApp = MonitorStateBus.state.value.activeForegroundAppName
+                        launchLockScreen(
+                            reason = BlockedAppActivity.REASON_TOO_CLOSE_PARENTAL_LOCK,
+                            blockedAppName = fgApp,
+                            silent = app.latestPreferences.silentCloseWithoutSiren
+                        )
+                    }
                     if (MonitorStateBus.state.value.isServiceRunning) {
                         rebindCameraWithPreview(MonitorStateBus.previewSurfaceProvider.value)
                     }
@@ -150,6 +162,22 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
                             isBreakDue = false
                         )
                     }
+                }
+                return START_STICKY
+            }
+            ACTION_PARENTAL_UNLOCKED -> {
+                parentUnlockCooldownUntilMillis = System.currentTimeMillis() + 6_000L
+                tooCloseStartMillis = null
+                sirenStartedMillis = null
+                isCurrentlyInViolation = false
+                lastViolationMinCm = 99
+                alarmManager.stopAlarm()
+                distanceEstimator?.resetSmoothing()
+                MonitorStateBus.update {
+                    it.copy(
+                        isAlarmRinging = false,
+                        autoLockCountdownSeconds = null
+                    )
                 }
                 return START_STICKY
             }
@@ -290,6 +318,26 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
         }
 
         val now = System.currentTimeMillis()
+        if (now < parentUnlockCooldownUntilMillis) {
+            stopActiveViolationIfNeeded(logIfViolating = false)
+            val safeZone = when {
+                distanceCm < prefs.minSafeDistanceCm -> DistanceZone.TOO_CLOSE
+                distanceCm < prefs.minSafeDistanceCm + 7 -> DistanceZone.CAUTION
+                else -> DistanceZone.SAFE
+            }
+            MonitorStateBus.update {
+                it.copy(
+                    isServiceRunning = true,
+                    faceDetected = true,
+                    distanceCm = distanceCm,
+                    zone = safeZone,
+                    isAlarmRinging = false,
+                    autoLockCountdownSeconds = null
+                )
+            }
+            return
+        }
+
         if (now - lastSampleSavedMillis >= 8_000L) {
             lastSampleSavedMillis = now
             serviceScope.launch(Dispatchers.IO) {
@@ -312,6 +360,14 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
             val elapsedMs = now - start
             val graceMs = prefs.graceDelaySeconds * 1000L
             if (elapsedMs >= graceMs) {
+                if (prefs.silentCloseWithoutSiren) {
+                    if (now - lastAutoLockTriggeredMillis > 5_000L) {
+                        lastAutoLockTriggeredMillis = now
+                        triggerAutoClosePhone(distanceCm, silentMode = true)
+                    }
+                    return
+                }
+
                 if (!isCurrentlyInViolation) {
                     isCurrentlyInViolation = true
                     sirenStartedMillis = now
@@ -334,7 +390,7 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
 
                     if (sirenElapsedMs >= lockAfterMs && now - lastAutoLockTriggeredMillis > 5_000L) {
                         lastAutoLockTriggeredMillis = now
-                        triggerAutoClosePhone(distanceCm)
+                        triggerAutoClosePhone(distanceCm, silentMode = false)
                         return
                     }
                 }
@@ -367,7 +423,7 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
         }
     }
 
-    private fun triggerAutoClosePhone(currentDistanceCm: Int) {
+    private fun triggerAutoClosePhone(currentDistanceCm: Int, silentMode: Boolean) {
         val start = tooCloseStartMillis
         val durationSec = if (start != null) {
             ((System.currentTimeMillis() - start) / 1000L).toInt().coerceAtLeast(1)
@@ -383,14 +439,21 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
         alarmManager.stopAlarm()
 
         val app = application as EyeSafetyApplication
+        val prefs = app.latestPreferences
         val fgApp = MonitorStateBus.state.value.activeForegroundAppName
+        val lockedByAdmin = EyeSafetyDeviceAdminReceiver.lockScreenIfPermitted(this)
+        val shouldRequireParentPin = prefs.requireParentPinAfterClose || !lockedByAdmin
+
         serviceScope.launch(Dispatchers.IO) {
             app.repository.logAlertEvent(
                 minDistanceCm = minDist,
                 durationSeconds = durationSec,
                 foregroundAppName = fgApp,
-                alertType = "AUTO_LOCK_CLOSE"
+                alertType = if (silentMode) "SILENT_AUTO_LOCK" else "AUTO_LOCK_CLOSE"
             )
+            if (shouldRequireParentPin) {
+                app.repository.preferences.setPendingParentalUnlock(true)
+            }
         }
 
         MonitorStateBus.update {
@@ -400,11 +463,11 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
             )
         }
 
-        val lockedByAdmin = EyeSafetyDeviceAdminReceiver.lockScreenIfPermitted(this)
         if (!lockedByAdmin) {
             launchLockScreen(
-                reason = BlockedAppActivity.REASON_TOO_CLOSE,
-                blockedAppName = fgApp
+                reason = BlockedAppActivity.REASON_TOO_CLOSE_PARENTAL_LOCK,
+                blockedAppName = fgApp,
+                silent = silentMode
             )
         }
     }
@@ -478,7 +541,18 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
                         val fgLabel = usageRepo.resolveAppName(fgPkg)
                         MonitorStateBus.update { it.copy(activeForegroundAppName = fgLabel) }
 
-                        if (!tempUnlocked && fgPkg != packageName && fgPkg != "com.android.systemui") {
+                        if (prefs.isPendingParentalUnlock &&
+                            fgPkg != packageName &&
+                            fgPkg != "com.android.systemui" &&
+                            now - lastBlockLaunchMillis > 2500L
+                        ) {
+                            lastBlockLaunchMillis = now
+                            launchLockScreen(
+                                reason = BlockedAppActivity.REASON_TOO_CLOSE_PARENTAL_LOCK,
+                                blockedAppName = fgLabel,
+                                silent = prefs.silentCloseWithoutSiren
+                            )
+                        } else if (!tempUnlocked && fgPkg != packageName && fgPkg != "com.android.systemui") {
                             val blockedSet = app.repository.getBlockedPackageSet()
                             val todayScreenMin = usageRepo.getTodayTotalScreenMinutes()
                             val limitReached = prefs.dailyScreenLimitMinutes > 0 && todayScreenMin >= prefs.dailyScreenLimitMinutes
@@ -503,12 +577,19 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
                             }
                         }
                     }
+                } else if (prefs.isPendingParentalUnlock && now - lastBlockLaunchMillis > 3500L) {
+                    lastBlockLaunchMillis = now
+                    launchLockScreen(
+                        reason = BlockedAppActivity.REASON_TOO_CLOSE_PARENTAL_LOCK,
+                        blockedAppName = MonitorStateBus.state.value.activeForegroundAppName,
+                        silent = prefs.silentCloseWithoutSiren
+                    )
                 }
             }
         }
     }
 
-    private fun launchLockScreen(reason: String, blockedAppName: String) {
+    private fun launchLockScreen(reason: String, blockedAppName: String, silent: Boolean = false) {
         val lockIntent = Intent(this, BlockedAppActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(BlockedAppActivity.EXTRA_REASON, reason)
@@ -522,12 +603,16 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
             lockIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val contentTitle = if (reason == BlockedAppActivity.REASON_TOO_CLOSE) {
+        val isTooCloseReason = reason == BlockedAppActivity.REASON_TOO_CLOSE ||
+            reason == BlockedAppActivity.REASON_TOO_CLOSE_PARENTAL_LOCK
+        val contentTitle = if (isTooCloseReason) {
             getString(R.string.too_close_locked_title)
         } else {
             getString(R.string.blocked_app_title)
         }
-        val contentText = if (reason == BlockedAppActivity.REASON_TOO_CLOSE) {
+        val contentText = if (reason == BlockedAppActivity.REASON_TOO_CLOSE_PARENTAL_LOCK) {
+            getString(R.string.too_close_parental_unlock_only)
+        } else if (reason == BlockedAppActivity.REASON_TOO_CLOSE) {
             "Phone was held too close! Move back to safe distance."
         } else {
             "$blockedAppName is restricted by Parental Controls"
@@ -537,6 +622,7 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
             .setContentTitle(contentTitle)
             .setContentText(contentText)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSilent(silent)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
             .build()
@@ -689,6 +775,7 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
         const val ACTION_START = "com.example.action.START_EYE_SHIELD"
         const val ACTION_STOP = "com.example.action.STOP_EYE_SHIELD"
         const val ACTION_RESET_BREAK = "com.example.action.RESET_BREAK_TIMER"
+        const val ACTION_PARENTAL_UNLOCKED = "com.example.action.PARENTAL_UNLOCKED"
 
         private const val ONGOING_CHANNEL_ID = "eye_safety_monitor_channel"
         private const val ALERT_CHANNEL_ID = "eye_safety_alert_channel"
@@ -720,6 +807,13 @@ class EyeSafetyMonitorService : Service(), LifecycleOwner {
                 action = ACTION_RESET_BREAK
             }
             context.startService(intent)
+        }
+
+        fun notifyParentalUnlocked(context: Context) {
+            val intent = Intent(context, EyeSafetyMonitorService::class.java).apply {
+                action = ACTION_PARENTAL_UNLOCKED
+            }
+            runCatching { context.startService(intent) }
         }
     }
 }

@@ -233,6 +233,24 @@ fun KidsEyeSafetyAppRoot(
         }
     }
 
+    val handleSelectTooCloseMode: (Boolean, Boolean) -> Unit = { autoLock, silentOnly ->
+        if ((autoLock || silentOnly) && !state.permissions.deviceAdminGranted) {
+            viewModel.selectTooCloseMode(autoLock, silentOnly)
+            showDeviceAdminDisclosure = true
+        } else {
+            viewModel.selectTooCloseMode(autoLock, silentOnly)
+        }
+    }
+
+    val handleSilentCloseChange: (Boolean) -> Unit = { enabled ->
+        if (enabled && !state.permissions.deviceAdminGranted) {
+            viewModel.setSilentCloseWithoutSiren(true)
+            showDeviceAdminDisclosure = true
+        } else {
+            viewModel.setSilentCloseWithoutSiren(enabled)
+        }
+    }
+
     if (!state.preferences.onboardingCompleted) {
         OnboardingScreen(
             permissions = state.permissions,
@@ -412,11 +430,18 @@ fun KidsEyeSafetyAppRoot(
                                         }
                                     },
                                     onStartEyeBreakNow = { showEyeBreakDialog = true },
-                                    onToggleAutoLock = { enabled ->
+                                    onSelectTooCloseMode = { autoLock, silentOnly ->
                                         if (state.preferences.isChildModeLocked) {
-                                            requestParentUnlock { handleToggleAutoLock(enabled) }
+                                            requestParentUnlock { handleSelectTooCloseMode(autoLock, silentOnly) }
                                         } else {
-                                            handleToggleAutoLock(enabled)
+                                            handleSelectTooCloseMode(autoLock, silentOnly)
+                                        }
+                                    },
+                                    onToggleRequireParentPin = { required ->
+                                        if (state.preferences.isChildModeLocked) {
+                                            requestParentUnlock { viewModel.setRequireParentPinAfterClose(required) }
+                                        } else {
+                                            viewModel.setRequireParentPinAfterClose(required)
                                         }
                                     },
                                     onRequestDeviceAdmin = requestDeviceAdminWithDisclosure,
@@ -462,6 +487,8 @@ fun KidsEyeSafetyAppRoot(
                                     onVolumeChange = { viewModel.setAlarmVolumePercent(it) },
                                     onTestSiren = { viewModel.playTestSiren() },
                                     onAutoLockChange = handleToggleAutoLock,
+                                    onSilentCloseChange = handleSilentCloseChange,
+                                    onRequireParentPinChange = { viewModel.setRequireParentPinAfterClose(it) },
                                     onAutoLockDelayChange = { viewModel.setAutoLockDelaySeconds(it) },
                                     onGraceDelayChange = { viewModel.setGraceDelaySeconds(it) },
                                     onChildIpdChange = { viewModel.setChildIpdMm(it) },
@@ -487,11 +514,33 @@ fun KidsEyeSafetyAppRoot(
 
             // Friendly child full-screen overlay warning when screen is held too close
             TooCloseFullScreenWarning(
-                visible = state.monitorState.isAlarmRinging,
+                visible = state.monitorState.isAlarmRinging && !state.preferences.silentCloseWithoutSiren,
                 distanceCm = state.monitorState.distanceCm,
                 minSafeDistanceCm = state.preferences.minSafeDistanceCm,
                 autoLockCountdownSeconds = state.monitorState.autoLockCountdownSeconds
             )
+
+            // Parental Lock gate when mobile closed due to too-close viewing
+            if (state.preferences.isPendingParentalUnlock) {
+                if (state.preferences.hasPinConfigured) {
+                    PinVerificationDialog(
+                        securityQuestion = state.preferences.securityQuestion,
+                        onVerifyPin = { viewModel.verifyParentPin(it) },
+                        onVerifyRecoveryAnswer = { viewModel.verifySecurityAnswer(it) },
+                        onResetPinWithRecovery = { newPin ->
+                            viewModel.resetPinAfterRecovery(newPin)
+                        },
+                        onDismiss = { },
+                        onSuccess = {
+                            viewModel.clearPendingParentalUnlock()
+                        }
+                    )
+                } else {
+                    LaunchedEffect(Unit) {
+                        viewModel.clearPendingParentalUnlock()
+                    }
+                }
+            }
         }
     }
 

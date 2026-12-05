@@ -34,6 +34,9 @@ data class SafetyPreferences(
     val childIpdMm: Float = 56f,
     val sirenModeEnabled: Boolean = true,
     val autoLockOnTooClose: Boolean = false,
+    val silentCloseWithoutSiren: Boolean = false,
+    val requireParentPinAfterClose: Boolean = true,
+    val isPendingParentalUnlock: Boolean = false,
     val autoLockDelaySeconds: Int = 4,
     val dailyScreenLimitMinutes: Int = 120,
     val breakIntervalMinutes: Int = 20,
@@ -70,6 +73,9 @@ class SafetyPreferencesRepository(private val context: Context) {
         val CHILD_IPD_MM = floatPreferencesKey("child_ipd_mm")
         val SIREN_MODE_ENABLED = booleanPreferencesKey("siren_mode_enabled")
         val AUTO_LOCK_ON_TOO_CLOSE = booleanPreferencesKey("auto_lock_on_too_close")
+        val SILENT_CLOSE_WITHOUT_SIREN = booleanPreferencesKey("silent_close_without_siren")
+        val REQUIRE_PARENT_PIN_AFTER_CLOSE = booleanPreferencesKey("require_parent_pin_after_close")
+        val PENDING_PARENTAL_UNLOCK = booleanPreferencesKey("pending_parental_unlock")
         val AUTO_LOCK_DELAY_SECONDS = intPreferencesKey("auto_lock_delay_seconds")
         val DAILY_SCREEN_LIMIT_MIN = intPreferencesKey("daily_screen_limit_min")
         val BREAK_INTERVAL_MIN = intPreferencesKey("break_interval_min")
@@ -100,6 +106,9 @@ class SafetyPreferencesRepository(private val context: Context) {
             childIpdMm = prefs[Keys.CHILD_IPD_MM] ?: 56f,
             sirenModeEnabled = prefs[Keys.SIREN_MODE_ENABLED] ?: true,
             autoLockOnTooClose = prefs[Keys.AUTO_LOCK_ON_TOO_CLOSE] ?: false,
+            silentCloseWithoutSiren = prefs[Keys.SILENT_CLOSE_WITHOUT_SIREN] ?: false,
+            requireParentPinAfterClose = prefs[Keys.REQUIRE_PARENT_PIN_AFTER_CLOSE] ?: true,
+            isPendingParentalUnlock = prefs[Keys.PENDING_PARENTAL_UNLOCK] ?: false,
             autoLockDelaySeconds = prefs[Keys.AUTO_LOCK_DELAY_SECONDS] ?: 4,
             dailyScreenLimitMinutes = prefs[Keys.DAILY_SCREEN_LIMIT_MIN] ?: 120,
             breakIntervalMinutes = prefs[Keys.BREAK_INTERVAL_MIN] ?: 20,
@@ -213,6 +222,23 @@ class SafetyPreferencesRepository(private val context: Context) {
 
     suspend fun setAutoLockOnTooClose(enabled: Boolean) {
         context.safetyDataStore.edit { it[Keys.AUTO_LOCK_ON_TOO_CLOSE] = enabled }
+    }
+
+    suspend fun setSilentCloseWithoutSiren(enabled: Boolean) {
+        context.safetyDataStore.edit {
+            it[Keys.SILENT_CLOSE_WITHOUT_SIREN] = enabled
+            if (enabled) {
+                it[Keys.AUTO_LOCK_ON_TOO_CLOSE] = true
+            }
+        }
+    }
+
+    suspend fun setRequireParentPinAfterClose(required: Boolean) {
+        context.safetyDataStore.edit { it[Keys.REQUIRE_PARENT_PIN_AFTER_CLOSE] = required }
+    }
+
+    suspend fun setPendingParentalUnlock(pending: Boolean) {
+        context.safetyDataStore.edit { it[Keys.PENDING_PARENTAL_UNLOCK] = pending }
     }
 
     suspend fun setAutoLockDelaySeconds(seconds: Int) {

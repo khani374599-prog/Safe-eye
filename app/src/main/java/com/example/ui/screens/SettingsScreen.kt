@@ -73,6 +73,8 @@ fun SettingsScreen(
     onVolumeChange: (Int) -> Unit,
     onTestSiren: () -> Unit,
     onAutoLockChange: (Boolean) -> Unit,
+    onSilentCloseChange: (Boolean) -> Unit,
+    onRequireParentPinChange: (Boolean) -> Unit,
     onAutoLockDelayChange: (Int) -> Unit,
     onGraceDelayChange: (Int) -> Unit,
     onChildIpdChange: (Float) -> Unit,
@@ -229,7 +231,7 @@ fun SettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(stringResource(R.string.auto_lock_title), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                text = "Lock & close screen if child ignores siren",
+                                text = "Lock & close screen if child holds mobile too close",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -240,18 +242,61 @@ fun SettingsScreen(
                             modifier = Modifier.testTag("settings_auto_lock_switch")
                         )
                     }
-                    if (prefs.autoLockOnTooClose) {
-                        Text(
-                            text = "Close Phone After Siren: ${prefs.autoLockDelaySeconds}s",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.silent_close_mode_title), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = stringResource(R.string.silent_close_mode_subtitle),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = prefs.silentCloseWithoutSiren,
+                            onCheckedChange = onSilentCloseChange,
+                            modifier = Modifier.testTag("settings_silent_close_switch")
                         )
-                        Slider(
-                            value = prefs.autoLockDelaySeconds.toFloat(),
-                            onValueChange = { onAutoLockDelayChange(it.roundToInt()) },
-                            valueRange = 2f..10f,
-                            steps = 7
-                        )
+                    }
+                    if (prefs.autoLockOnTooClose || prefs.silentCloseWithoutSiren) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.require_parent_pin_unlock), style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = "Also requires 4-digit Parent PIN after Mobile Lock opens",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = prefs.requireParentPinAfterClose,
+                                onCheckedChange = onRequireParentPinChange,
+                                modifier = Modifier.testTag("settings_require_parent_pin_switch")
+                            )
+                        }
+                        if (!prefs.silentCloseWithoutSiren) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Close Phone After Siren: ${prefs.autoLockDelaySeconds}s",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Slider(
+                                value = prefs.autoLockDelaySeconds.toFloat(),
+                                onValueChange = { onAutoLockDelayChange(it.roundToInt()) },
+                                valueRange = 2f..10f,
+                                steps = 7
+                            )
+                        }
                     }
                 }
             }

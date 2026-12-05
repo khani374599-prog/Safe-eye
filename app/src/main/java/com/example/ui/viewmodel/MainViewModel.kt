@@ -274,6 +274,36 @@ class MainViewModel(
     fun setAutoLockOnTooClose(enabled: Boolean) {
         viewModelScope.launch {
             repository.preferences.setAutoLockOnTooClose(enabled)
+            if (!enabled) {
+                repository.preferences.setSilentCloseWithoutSiren(false)
+            }
+        }
+    }
+
+    fun setSilentCloseWithoutSiren(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setSilentCloseWithoutSiren(enabled)
+        }
+    }
+
+    fun setRequireParentPinAfterClose(required: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setRequireParentPinAfterClose(required)
+        }
+    }
+
+    fun selectTooCloseMode(autoLock: Boolean, silentOnly: Boolean) {
+        viewModelScope.launch {
+            repository.preferences.setAutoLockOnTooClose(autoLock || silentOnly)
+            repository.preferences.setSilentCloseWithoutSiren(silentOnly)
+        }
+    }
+
+    fun clearPendingParentalUnlock() {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch {
+            repository.preferences.setPendingParentalUnlock(false)
+            EyeSafetyMonitorService.notifyParentalUnlocked(ctx)
         }
     }
 

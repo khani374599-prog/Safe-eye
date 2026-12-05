@@ -57,6 +57,10 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.viewmodel.MainUiState
 import kotlin.math.roundToInt
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.ui.text.style.TextAlign
+
 @Composable
 fun EyeMonitorScreen(
     state: MainUiState,
@@ -66,7 +70,8 @@ fun EyeMonitorScreen(
     onRequestCameraPermission: () -> Unit,
     onToggleChildLock: () -> Unit,
     onStartEyeBreakNow: () -> Unit,
-    onToggleAutoLock: (Boolean) -> Unit,
+    onSelectTooCloseMode: (autoLock: Boolean, silentOnly: Boolean) -> Unit,
+    onToggleRequireParentPin: (Boolean) -> Unit,
     onRequestDeviceAdmin: () -> Unit,
     onTestSiren: () -> Unit,
     modifier: Modifier = Modifier
@@ -189,14 +194,23 @@ fun EyeMonitorScreen(
                                 tint = if (monitor.isServiceRunning) EmeraldSafe else MaterialTheme.colorScheme.outline
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = if (monitor.isServiceRunning) {
-                                    stringResource(R.string.shield_active_status)
-                                } else {
-                                    stringResource(R.string.shield_paused_status)
-                                },
-                                style = MaterialTheme.typography.titleMedium
-                            )
+                            Column {
+                                Text(
+                                    text = if (monitor.isServiceRunning) {
+                                        stringResource(R.string.shield_active_status)
+                                    } else {
+                                        stringResource(R.string.shield_paused_status)
+                                    },
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                if (monitor.isServiceRunning) {
+                                    Text(
+                                        text = stringResource(R.string.active_all_apps_badge),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = EmeraldSafe
+                                    )
+                                }
+                            }
                         }
                         Text(
                             text = "${state.todayAlertsCount} alerts today",
@@ -418,7 +432,7 @@ fun EyeMonitorScreen(
                 }
             }
 
-            // Auto-Close Mobile If Too Close Card
+            // Too-Close Protection Mode Card (Siren Only / Siren->Close / Silent Close)
             Card(
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -426,41 +440,104 @@ fun EyeMonitorScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(
-                                imageVector = Icons.Default.PhoneLocked,
-                                contentDescription = stringResource(R.string.auto_lock_title),
-                                tint = if (prefs.autoLockOnTooClose) CoralDanger else MaterialTheme.colorScheme.primary
+                        Icon(
+                            imageVector = Icons.Default.PhoneLocked,
+                            contentDescription = stringResource(R.string.auto_lock_title),
+                            tint = if (prefs.silentCloseWithoutSiren || prefs.autoLockOnTooClose) CoralDanger else MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.auto_lock_title),
+                                style = MaterialTheme.typography.titleMedium
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
+                            Text(
+                                text = stringResource(R.string.auto_lock_subtitle, prefs.minSafeDistanceCm),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    val isSilentMode = prefs.silentCloseWithoutSiren
+                    val isSirenThenClose = prefs.autoLockOnTooClose && !prefs.silentCloseWithoutSiren
+                    val isSirenOnly = !prefs.autoLockOnTooClose && !prefs.silentCloseWithoutSiren
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ModeOptionChip(
+                            label = "Siren Only",
+                            selected = isSirenOnly,
+                            enabled = !isLocked,
+                            onClick = { onSelectTooCloseMode(false, false) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("mode_siren_only")
+                        )
+                        ModeOptionChip(
+                            label = "Siren → Off",
+                            selected = isSirenThenClose,
+                            enabled = !isLocked,
+                            onClick = { onSelectTooCloseMode(true, false) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("mode_siren_close")
+                        )
+                        ModeOptionChip(
+                            label = "Silent Off",
+                            selected = isSilentMode,
+                            enabled = !isLocked,
+                            onClick = { onSelectTooCloseMode(true, true) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("mode_silent_close")
+                        )
+                    }
+
+                    if (prefs.autoLockOnTooClose || prefs.silentCloseWithoutSiren) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = stringResource(R.string.auto_lock_title),
+                                    text = stringResource(R.string.require_parent_pin_unlock),
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
-                                    text = stringResource(R.string.auto_lock_subtitle, prefs.minSafeDistanceCm),
+                                    text = if (prefs.requireParentPinAfterClose) {
+                                        "Needs Mobile Lock + Parent PIN to reopen"
+                                    } else {
+                                        "Unlocks via Mobile Lock (or Parent PIN if Screen Lock permission is off)"
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                            Switch(
+                                checked = prefs.requireParentPinAfterClose,
+                                onCheckedChange = onToggleRequireParentPin,
+                                enabled = !isLocked,
+                                modifier = Modifier.testTag("require_parent_pin_switch")
+                            )
                         }
-                        Switch(
-                            checked = prefs.autoLockOnTooClose,
-                            onCheckedChange = onToggleAutoLock,
-                            enabled = !isLocked,
-                            modifier = Modifier.testTag("auto_lock_too_close_switch")
-                        )
-                    }
-                    if (prefs.autoLockOnTooClose) {
+
                         Spacer(modifier = Modifier.height(8.dp))
-                        val modeHint = if (state.permissions.deviceAdminGranted) {
-                            "Screen Lock active: sounds siren & vibrates for ${prefs.autoLockDelaySeconds}s, then closes screen."
-                        } else {
-                            "Enable Screen Lock access so the phone can turn off its screen automatically."
+                        val modeHint = when {
+                            isSilentMode && state.permissions.deviceAdminGranted ->
+                                "Silent Close active: turns off screen without any siren if held under ${prefs.minSafeDistanceCm} cm."
+                            isSirenThenClose && state.permissions.deviceAdminGranted ->
+                                "Screen Lock active: sounds siren for ${prefs.autoLockDelaySeconds}s, then closes screen."
+                            else ->
+                                "Enable Screen Lock access to turn off the mobile screen automatically; Parent PIN Lock still enforces protection."
                         }
                         Text(
                             text = modeHint,
@@ -479,7 +556,8 @@ fun EyeMonitorScreen(
                             }
                         }
                     }
-                    if (!isLocked) {
+
+                    if (!isLocked && !isSilentMode) {
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedButton(
                             onClick = onTestSiren,
@@ -494,6 +572,51 @@ fun EyeMonitorScreen(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun ModeOptionChip(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+        },
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+            }
+        ),
+        modifier = modifier.defaultMinSize(minHeight = 48.dp)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

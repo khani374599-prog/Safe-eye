@@ -76,8 +76,14 @@
     <string name="device_admin_disclosure_title">ऑटो-क्लोज़ स्क्रीन अनुमति</string>
     <string name="device_admin_disclosure_body">स्क्रीन लॉक अनुमति से यदि बच्चा किसी भी ऐप में फ़ोन को आँखों के बहुत करीब रखता है, तो सायरन बजाने के बाद फ़ोन अपने आप लॉक और बंद हो जाएगा। कोई भी डेटा डिलीट नहीं किया जाता है।</string>
     <string name="auto_lock_title">बहुत करीब होने पर फ़ोन बंद करें</string>
-    <string name="auto_lock_subtitle">%1$d सेमी से कम दूरी पर सायरन बजने के बाद स्क्रीन लॉक होगी</string>
+    <string name="auto_lock_subtitle">%1$d सेमी से कम दूरी पर स्क्रीन लॉक/बंद होगी</string>
+    <string name="silent_close_mode_title">बिना सायरन फ़ोन बंद (केवल लॉक)</string>
+    <string name="silent_close_mode_subtitle">सायरन के बजाय फ़ोन तुरंत बंद हो जाएगा और केवल पैरेंटल/मोबाइल लॉक से खुलेगा</string>
+    <string name="require_parent_pin_unlock">खोलने के लिए पैरेंट पिन ज़रूरी</string>
+    <string name="active_all_apps_badge">सभी ऐप्स पर सक्रिय</string>
     <string name="too_close_locked_title">आँखों की सुरक्षा के लिए फ़ोन बंद किया गया</string>
+    <string name="too_close_parental_unlock_only">जारी रखने के लिए पैरेंट पिन दर्ज करें या मोबाइल लॉक से खोलें।</string>
+    <string name="unlock_with_parent_pin">पैरेंट पिन से अनलॉक करें</string>
     <string name="siren_mode_label">तेज़ सायरन अलर्ट</string>
     <string name="privacy_policy_title">गोपनीयता और प्ले स्टोर सुरक्षा सूचना</string>
     <string name="grant_permission">अनुमति दें</string>
